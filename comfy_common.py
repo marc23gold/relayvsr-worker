@@ -10,6 +10,7 @@ Single pass over all 646 frames (no chunking).
 """
 import json
 import os
+import re
 import subprocess
 import time
 import urllib.parse
@@ -19,6 +20,11 @@ COMFY = "/root/comfy/ComfyUI"
 COMFY_URL = "http://127.0.0.1:8000"
 LOG_PATH = "/tmp/comfy_worker.log"
 HF_DATASET = os.environ.get("HF_DATASET", "Marcxime/h3-b5-transfer")
+WEIGHTS_REPO = "Comfy-Org/RelayVSR"
+WEIGHTS = (
+    "diffusion_models/relayvsr_x4_int8_convrot.safetensors",
+    "vae/relayvsr_flash_vae_x4_fp32.safetensors",
+)
 
 _ready = False
 
@@ -42,11 +48,31 @@ def _log_tail(n=25):
         return f"(no log: {e})"
 
 
+def ensure_weights():
+    """Fetch RelayVSR weights at boot (not baked in the image — pull time is billed)."""
+    m = f"{COMFY}/models"
+    for rel in WEIGHTS:
+        if not os.path.exists(f"{m}/{rel}"):
+            from huggingface_hub import hf_hub_download
+            hf_hub_download(repo_id=WEIGHTS_REPO, filename=rel, local_dir=m)
+
+
+def _comfy_exec_s():
+    """Last 'Prompt executed in X seconds' from the ComfyUI log (None if absent)."""
+    try:
+        with open(LOG_PATH, "r", errors="replace") as f:
+            hits = re.findall(r"Prompt executed in ([\d.]+) seconds", f.read())
+        return float(hits[-1]) if hits else None
+    except Exception:
+        return None
+
+
 def boot():
     """Start headless ComfyUI once and wait for /system_stats (cold-start rule)."""
     global _ready
     if _ready:
         return
+    ensure_weights()
     log = open(LOG_PATH, "wb")
     subprocess.Popen(
         ["python3", f"{COMFY}/main.py", "--listen", "127.0.0.1", "--port", "8000", "--disable-auto-launch"],
@@ -148,5 +174,5 @@ def run_upscale(pack, src_bytes):
     info = probe(out_local)
     return out_local, {
         "preprocess_s": round(t_submit - t0, 1), "upscale_s": round(t_done - t_submit, 1),
-        "total_s": round(time.time() - t0, 1), "probe": info,
+        "total_s": round(time.time() - t0, 1), "comfy_exec_s": _comfy_exec_s(), "probe": info,
     }
