@@ -6,7 +6,8 @@ ENV PYTHONUNBUFFERED=1 \
     DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      python3 python3-numpy ffmpeg curl ca-certificates libfuse2t64 libstdc++6 tar \
+      python3 python3-numpy python3-pip ffmpeg curl ca-certificates libfuse2t64 libstdc++6 tar \
+    && pip3 install --no-cache-dir --break-system-packages huggingface_hub \
     && rm -rf /var/lib/apt/lists/*
 
 # megacmd binaries (Ubuntu 24.04 build; glibc 2.38+)
