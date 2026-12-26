@@ -1,0 +1,18 @@
+FROM ubuntu:24.04
+
+ENV PYTHONUNBUFFERED=1 \
+    MODE_TO_RUN=cpu \
+    HF_HUB_DISABLE_TELEMETRY=1 \
+    DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 python3-numpy ffmpeg curl ca-certificates libfuse2t64 libstdc++6 tar \
+    && rm -rf /var/lib/apt/lists/*
+
+# megacmd binaries (Ubuntu 24.04 build; glibc 2.38+)
+COPY megacmd /opt/megacmd
+
+COPY qa_gates.py finalize_common.py finalize_batch.py start.sh /
+RUN chmod +x /start.sh
+
+CMD ["/start.sh"]
