@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir comfy-cli huggingface-hub runpod
 # Same install as Modal's comfy_image.py: comfy-cli ComfyUI (path /root/comfy/ComfyUI) + gguf node; then torch 2.14.1+cu130 for Blackwell sm_120
 RUN comfy --skip-prompt install --fast-deps --nvidia \
     && comfy node install --exit-on-fail comfyui-gguf \
-    && pip install --no-cache-dir --reinstall torch==2.14.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130
+    && pip install --no-cache-dir --force-reinstall torch==2.14.1 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130
 
 COPY comfy_common.py handler.py pod_batch.py start.sh /
 RUN chmod +x /start.sh
